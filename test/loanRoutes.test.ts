@@ -84,3 +84,47 @@ describe("Loan routes create and get", (): void => {
         expect(response.body.data.id).toBe(5);
     });
 });
+
+describe("Loan routes update and delete", (): void => {
+    beforeEach((): void => {
+        seedLoans();
+    });
+
+    it("should update a loan application status", async (): Promise<void> => {
+        // Arrange
+        const updateBody: { status: string } = {
+            status: "under_review",
+        };
+
+        // Act
+        const response: Response = await request(app)
+            .put("/api/v1/loans/1")
+            .send(updateBody);
+
+        // Assert
+        expect(response.status).toBe(200);
+        expect(response.body.message).toBe("Loan application updated");
+        expect(response.body.data.id).toBe(1);
+        expect(response.body.data.status).toBe("under_review");
+    });
+
+    it("should delete a loan application", async (): Promise<void> => {
+        // Act
+        const response: Response = await request(app).delete("/api/v1/loans/2");
+
+        // Assert
+        expect(response.status).toBe(200);
+        expect(response.body.message).toBe("Loan application deleted");
+    });
+
+    it("should return 404 when loan application is not found", async (): Promise<void> => {
+        // Act
+        const response: Response = await request(app).get("/api/v1/loans/999");
+
+        // Assert
+        expect(response.status).toBe(404);
+        expect(response.body.success).toBe(false);
+        expect(response.body.error.message).toBe("Loan application not found");
+        expect(response.body.error.code).toBe("LOAN_NOT_FOUND");
+    });
+});
