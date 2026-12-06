@@ -160,3 +160,44 @@ describe("Loan routes update and delete", (): void => {
         expect(response.body.error.code).toBe("LOAN_NOT_FOUND");
     });
 });
+
+describe("Loan routes auth errors", (): void => {
+    beforeEach((): void => {
+        seedLoans();
+    });
+
+    it("should return 401 when no token is provided", async (): Promise<void> => {
+        // Act
+        const response: Response = await request(app).get("/api/v1/loans");
+
+        // Assert
+        expect(response.status).toBe(401);
+        expect(response.body.success).toBe(false);
+        expect(response.body.error.message).toBe(
+            "Unauthorized: No token provided"
+        );
+        expect(response.body.error.code).toBe("TOKEN_NOT_FOUND");
+    });
+
+    it("should return 403 when role is insufficient", async (): Promise<void> => {
+        // Arrange
+        mockToken("officer-uid", "officer");
+
+        // Act
+        const response: Response = await request(app)
+            .post("/api/v1/loans")
+            .set("Authorization", "Bearer officer-token")
+            .send({
+                applicant: "Test User",
+                amount: 75000,
+            });
+
+        // Assert
+        expect(response.status).toBe(403);
+        expect(response.body.success).toBe(false);
+        expect(response.body.error.message).toBe(
+            "Forbidden: Insufficient role"
+        );
+        expect(response.body.error.code).toBe("INSUFFICIENT_ROLE");
+    });
+});
