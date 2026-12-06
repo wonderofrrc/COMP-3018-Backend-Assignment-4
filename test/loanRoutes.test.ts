@@ -1,6 +1,7 @@
 import request, { Response } from "supertest";
 import app from "../src/app";
 import { loans } from "../src/api/v1/models/loanModel";
+import { auth } from "../src/config/firebaseConfig";
 
 const seedLoans = (): void => {
     loans.length = 0;
@@ -36,14 +37,26 @@ const seedLoans = (): void => {
     );
 };
 
+const mockToken = (uid: string, role: string): void => {
+    (auth.verifyIdToken as jest.Mock).mockResolvedValue({
+        uid: uid,
+        role: role,
+    });
+};
+
 describe("Loan routes create and get", (): void => {
     beforeEach((): void => {
         seedLoans();
     });
 
     it("should return all loan applications", async (): Promise<void> => {
+        // Arrange
+        mockToken("officer-uid", "officer");
+
         // Act
-        const response: Response = await request(app).get("/api/v1/loans");
+        const response: Response = await request(app)
+            .get("/api/v1/loans")
+            .set("Authorization", "Bearer officer-token");
 
         // Assert
         expect(response.status).toBe(200);
@@ -53,8 +66,13 @@ describe("Loan routes create and get", (): void => {
     });
 
     it("should return a loan application by id", async (): Promise<void> => {
+        // Arrange
+        mockToken("officer-uid", "officer");
+
         // Act
-        const response: Response = await request(app).get("/api/v1/loans/1");
+        const response: Response = await request(app)
+            .get("/api/v1/loans/1")
+            .set("Authorization", "Bearer officer-token");
 
         // Assert
         expect(response.status).toBe(200);
@@ -65,6 +83,7 @@ describe("Loan routes create and get", (): void => {
 
     it("should create a loan application", async (): Promise<void> => {
         // Arrange
+        mockToken("manager-uid", "manager");
         const newLoan: { applicant: string; amount: number } = {
             applicant: "Test User",
             amount: 75000,
@@ -73,6 +92,7 @@ describe("Loan routes create and get", (): void => {
         // Act
         const response: Response = await request(app)
             .post("/api/v1/loans")
+            .set("Authorization", "Bearer manager-token")
             .send(newLoan);
 
         // Assert
@@ -92,6 +112,7 @@ describe("Loan routes update and delete", (): void => {
 
     it("should update a loan application status", async (): Promise<void> => {
         // Arrange
+        mockToken("manager-uid", "manager");
         const updateBody: { status: string } = {
             status: "under_review",
         };
@@ -99,6 +120,7 @@ describe("Loan routes update and delete", (): void => {
         // Act
         const response: Response = await request(app)
             .put("/api/v1/loans/1")
+            .set("Authorization", "Bearer manager-token")
             .send(updateBody);
 
         // Assert
@@ -109,8 +131,13 @@ describe("Loan routes update and delete", (): void => {
     });
 
     it("should delete a loan application", async (): Promise<void> => {
+        // Arrange
+        mockToken("admin-uid", "admin");
+
         // Act
-        const response: Response = await request(app).delete("/api/v1/loans/2");
+        const response: Response = await request(app)
+            .delete("/api/v1/loans/2")
+            .set("Authorization", "Bearer admin-token");
 
         // Assert
         expect(response.status).toBe(200);
@@ -118,8 +145,13 @@ describe("Loan routes update and delete", (): void => {
     });
 
     it("should return 404 when loan application is not found", async (): Promise<void> => {
+        // Arrange
+        mockToken("officer-uid", "officer");
+
         // Act
-        const response: Response = await request(app).get("/api/v1/loans/999");
+        const response: Response = await request(app)
+            .get("/api/v1/loans/999")
+            .set("Authorization", "Bearer officer-token");
 
         // Assert
         expect(response.status).toBe(404);
