@@ -1,3 +1,11 @@
+export interface ApiResponse<T> {
+    status: string;
+    data?: T;
+    message?: string;
+    error?: string;
+    code?: string;
+}
+
 interface ErrorResponse {
     success: false;
     error: {
@@ -6,6 +14,15 @@ interface ErrorResponse {
     };
     timestamp: string;
 }
+
+export const successResponse = <T>(
+    data?: T,
+    message?: string
+): ApiResponse<T> => ({
+    status: "success",
+    data,
+    message,
+});
 
 /**
  * @param message - Error message
